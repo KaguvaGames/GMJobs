@@ -1,0 +1,45 @@
+/* miniz 3.0.2 for GMJobs: only deflate and inflate, with a prefix on every function */
+#ifndef GMJOBS_MINIZ_H
+#define GMJOBS_MINIZ_H
+#define MINIZ_NO_STDIO
+#define MINIZ_NO_TIME
+#define MINIZ_NO_ARCHIVE_APIS
+#define MINIZ_NO_ARCHIVE_WRITING_APIS
+#define MINIZ_NO_ZLIB_APIS
+#define MINIZ_NO_ZLIB_COMPATIBLE_NAMES
+#define MINIZ_EXPORT
+#define miniz_def_alloc_func gmjobs_miniz_def_alloc_func
+#define miniz_def_free_func gmjobs_miniz_def_free_func
+#define miniz_def_realloc_func gmjobs_miniz_def_realloc_func
+#define mz_adler32 gmjobs_mz_adler32
+#define mz_compress gmjobs_mz_compress
+#define mz_compress2 gmjobs_mz_compress2
+#define mz_crc32 gmjobs_mz_crc32
+#define mz_deflate gmjobs_mz_deflate
+#define mz_error gmjobs_mz_error
+#define mz_free gmjobs_mz_free
+#define mz_inflate gmjobs_mz_inflate
+#define mz_uncompress gmjobs_mz_uncompress
+#define mz_uncompress2 gmjobs_mz_uncompress2
+#define mz_version gmjobs_mz_version
+#define tdefl_compress gmjobs_tdefl_compress
+#define tdefl_compress_buffer gmjobs_tdefl_compress_buffer
+#define tdefl_compress_mem_to_heap gmjobs_tdefl_compress_mem_to_heap
+#define tdefl_compress_mem_to_mem gmjobs_tdefl_compress_mem_to_mem
+#define tdefl_compress_mem_to_output gmjobs_tdefl_compress_mem_to_output
+#define tdefl_compressor_alloc gmjobs_tdefl_compressor_alloc
+#define tdefl_compressor_free gmjobs_tdefl_compressor_free
+#define tdefl_create_comp_flags_from_zip_params gmjobs_tdefl_create_comp_flags_from_zip_params
+#define tdefl_get_adler32 gmjobs_tdefl_get_adler32
+#define tdefl_get_prev_return_status gmjobs_tdefl_get_prev_return_status
+#define tdefl_init gmjobs_tdefl_init
+#define tdefl_write_image_to_png_file_in_memory gmjobs_tdefl_write_image_to_png_file_in_memory
+#define tdefl_write_image_to_png_file_in_memory_ex gmjobs_tdefl_write_image_to_png_file_in_memory_ex
+#define tinfl_decompress gmjobs_tinfl_decompress
+#define tinfl_decompress_mem_to_callback gmjobs_tinfl_decompress_mem_to_callback
+#define tinfl_decompress_mem_to_heap gmjobs_tinfl_decompress_mem_to_heap
+#define tinfl_decompress_mem_to_mem gmjobs_tinfl_decompress_mem_to_mem
+#define tinfl_decompressor_alloc gmjobs_tinfl_decompressor_alloc
+#define tinfl_decompressor_free gmjobs_tinfl_decompressor_free
+#include "miniz.h"
+#endif

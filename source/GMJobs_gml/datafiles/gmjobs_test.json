@@ -1,0 +1,4 @@
+{ "name": "GMJobs test", "levels": [
+  { "title": "Meadow", "enemies": [ { "kind": "slime", "hp": 10 }, { "kind": "bat", "hp": 15 } ] },
+  { "title": "Cave", "enemies": [ { "kind": "bat", "hp": 20 } ] },
+  { "title": "Castle", "enemies": [ { "kind": "knight", "hp": 50 }, { "kind": "dragon", "hp": 75 } ] } ] }

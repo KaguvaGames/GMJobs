@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMJobs_Tools",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMJobs_Tools",
+  "parent":{"name":"GMJobs","path":"folders/GMJobs.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

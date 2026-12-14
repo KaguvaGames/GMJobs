@@ -1,0 +1,535 @@
+[gml_api]
+module GMJobs;
+
+// GMJobs: work on other threads for GameMaker. Sorting, filtering, math on arrays of numbers, hashes, compression, images,
+// grids, files and JSON run on the processor's other cores while the game goes on drawing. C++ code of other extensions can
+// use the same threads (gmjobs.h, docs/NATIVE_API.md).
+//
+// Every function that starts a job returns at once: a job number above 0, or a negative JobsError (jobs_last_error() says
+// why). The optional callback, function(job, status, message), is called exactly once, on the game's thread, in a later
+// frame; status is a JobsStatus.
+//
+// Memory: a job never touches a GameMaker buffer. jobs_source() copies the bytes first, and the result stays in native
+// memory until jobs_data_to_buffer() copies it out. So a buffer can be changed, resized or deleted at any time.
+//
+// `source` is a jobs_source(), a jobs_data_*() block, or another job: then this job waits for it and works on its result.
+//
+// Jobs with a callback, or used as a source, are forgotten by themselves a few frames after they ended (jobs_keep prevents
+// it). Destroy the others with jobs_destroy().
+//
+// Types of numbers are GameMaker's: buffer_u8, buffer_s8, buffer_u16, buffer_s16, buffer_u32, buffer_s32, buffer_f32,
+// buffer_f64.
+
+[global, bind = typed_gml]
+enum JobsError : int32
+{
+    Ok = 0,
+    InvalidHandle = -1,   // no such job or data (any more)
+    InvalidArgument = -2,
+    OutOfMemory = -3,
+    NotFinished = -4,     // the job has no result yet
+    NotSupported = -5,    // not on this platform
+    FileNotFound = -6,
+    FileFailed = -7,
+    BadData = -8,         // damaged or of another kind
+    Cancelled = -9,
+    SourceFailed = -10,   // a job it needs failed or was cancelled
+    TooLate = -11,        // the job has started already
+    BufferTooSmall = -12,
+    Busy = -13,           // a job is reading this data
+    JobFailed = -14       // the code of another extension's job said so
+}
+
+[global, bind = typed_gml]
+enum JobsStatus : int32
+{
+    None = 0,      // no such job (any more)
+    Waiting = 1,   // for other jobs, or jobs_hold
+    Queued = 2,    // for a free thread
+    Running = 3,
+    Done = 4,
+    Failed = 5,
+    Cancelled = 6
+}
+
+[global, bind = typed_gml]
+enum JobsPriority : int32
+{
+    Low = 0,
+    Normal = 1,
+    High = 2
+}
+
+[global, bind = typed_gml]
+enum JobsCompare : int32
+{
+    Equal = 0,
+    NotEqual = 1,
+    Less = 2,
+    LessEqual = 3,
+    Greater = 4,
+    GreaterEqual = 5,
+    Between = 6,   // a <= value <= b
+    Outside = 7    // value < a or value > b
+}
+
+// Index for jobs_get_value() after jobs_stats
+[global, bind = typed_gml]
+enum JobsStat : int32
+{
+    Count = 0,
+    Sum = 1,
+    Mean = 2,
+    Min = 3,
+    Max = 4,
+    Variance = 5,
+    IndexMin = 6,
+    IndexMax = 7
+}
+
+[global, bind = typed_gml]
+enum JobsHash : int32
+{
+    CRC32 = 0,
+    MD5 = 1,
+    SHA1 = 2,
+    SHA256 = 3,
+    XXH64 = 4      // the fastest; not for security
+}
+
+[global, bind = typed_gml]
+enum JobsCompression : int32
+{
+    Zlib = 0,      // what buffer_compress writes and buffer_decompress reads
+    Gzip = 1,
+    Deflate = 2,   // without header and checksum
+    Automatic = 3  // only to decompress
+}
+
+[global, bind = typed_gml]
+enum JobsFilter : int32
+{
+    Nearest = 0,   // pixel art
+    Linear = 1,
+    Lanczos = 2    // the sharpest for photos and art
+}
+
+[global, bind = typed_gml]
+enum JobsImageOp : int32
+{
+    SwapRedBlue = 0,
+    Grayscale = 1,
+    Invert = 2,
+    Premultiply = 3,
+    Unpremultiply = 4,
+    FlipX = 5,
+    FlipY = 6,
+    Rotate90 = 7,  // counter-clockwise, like image_angle
+    Rotate180 = 8,
+    Rotate270 = 9,
+    ToGray8 = 10,  // one byte per pixel: brightness
+    ToAlpha8 = 11, // one byte per pixel: alpha
+    FromGray8 = 12 // from one byte per pixel
+}
+
+[global, bind = typed_gml]
+enum JobsJson : int32
+{
+    Null = 0,
+    False = 1,
+    True = 2,
+    Number = 3,
+    String = 4,
+    Array = 5,
+    Object = 6
+}
+
+// jobs_get_info
+[global]
+class `[[JobsInfo]]` prototype Object
+{
+    [field] property workers : real { get; set; }     // threads; 0 = jobs run in slices on the game's thread
+    [field] property web_workers : real { get; set; } // HTML5: browser workers in use
+    [field] property cores : real { get; set; }
+    [field] property waiting : real { get; set; }
+    [field] property queued : real { get; set; }
+    [field] property running : real { get; set; }
+    [field] property jobs : real { get; set; }        // numbers that are still valid, finished ones too
+    [field] property finished : real { get; set; }    // since the game started
+    [field] property data_blocks : real { get; set; }
+    [field] property data_bytes : real { get; set; }  // native memory of sources and results
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// General
+// ---------------------------------------------------------------------------------------------------------------------
+
+// "GMJobs 1.0.0"
+[global, bind = typed_gml]
+function jobs_get_version() : string;
+
+// Always true, except on HTML5 for a moment when the game starts, in browsers that load the WebAssembly part late
+[global, bind = typed_gml]
+function jobs_is_ready() : bool;
+
+// JobsError of the last call (Ok when it worked)
+[global, bind = typed_gml]
+function jobs_last_error_code() : int32;
+
+// Message of the last call that failed ("" after a call that worked)
+[global, bind = typed_gml]
+function jobs_last_error() : string;
+
+[global, bind = typed_gml, type_hint = `JobsInfo?`]
+function jobs_get_info() : gmval;
+
+// Number of threads (on HTML5: of browser workers). -1 = one less than the processor has, the default. 0 = none: jobs run in
+// slices on the game's thread, jobs_set_frame_budget() per frame. Returns the number in use
+[global, bind = typed_gml]
+function jobs_set_workers(count : int32) : int32;
+
+// Without threads: milliseconds per frame that jobs may use. Default 4
+[global, bind = typed_gml]
+function jobs_set_frame_budget(milliseconds : real) : int32;
+
+// Ends everything: files being written are finished, all else is cancelled without callbacks. Also runs by itself when the
+// game ends
+[global, finish_fn, bind = typed_gml]
+function jobs_shutdown() : unit;
+
+// GMJobs_Tools calls it every frame
+[global, bind = typed_gml]
+function __jobs_frame() : int32;
+
+// GMJobs_Tools gives it game_save_id: Android tells extensions nothing about the game's folders
+[global, bind = typed_gml]
+function __jobs_set_save_area(path : string) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Jobs
+// ---------------------------------------------------------------------------------------------------------------------
+
+// JobsStatus
+[global, bind = typed_gml]
+function jobs_get_status(job : real) : int32;
+
+// true when it is Done, Failed or Cancelled, or not known any more
+[global, bind = typed_gml]
+function jobs_is_finished(job : real) : bool;
+
+// 0 to 1
+[global, bind = typed_gml]
+function jobs_get_progress(job : real) : real;
+
+// JobsError of a finished job
+[global, bind = typed_gml]
+function jobs_get_error_code(job : real) : int32;
+
+// Why it failed, "" if it didn't
+[global, bind = typed_gml]
+function jobs_get_error(job : real) : string;
+
+// Numbers a finished job left, by index (0 to 7): JobsStat for jobs_stats; 0 = elements for sort, filter, math; 0, 1 = width,
+// height for images; others are with each function
+[global, bind = typed_gml]
+function jobs_get_value(job : real, index : int32) : real;
+
+// Text a finished job left: the hash of jobs_hash
+[global, bind = typed_gml]
+function jobs_get_text(job : real) : string;
+
+// Milliseconds from its first to its last moment
+[global, bind = typed_gml]
+function jobs_get_time(job : real) : real;
+
+// Milliseconds of all threads together
+[global, bind = typed_gml]
+function jobs_get_work_time(job : real) : real;
+
+// The job ends as Cancelled as soon as its current step ends (normally under a millisecond). Its callback still comes.
+// false = it had already finished
+[global, bind = typed_gml]
+function jobs_cancel(job : real) : bool;
+
+// Returns how many
+[global, bind = typed_gml]
+function jobs_cancel_all() : int32;
+
+// Cancels the job if it is not finished, without a callback, and forgets it and its result. A file being written keeps its
+// old content
+[global, bind = typed_gml]
+function jobs_destroy(job : real) : int32;
+
+// The job and its result stay until jobs_destroy(), also with a callback. Call it right after starting the job, or in the
+// callback
+[global, bind = typed_gml]
+function jobs_keep(job : real) : int32;
+
+// JobsPriority. Running jobs stop for a more urgent one and go on afterwards
+[global, bind = typed_gml]
+function jobs_set_priority(job : real, priority : int32) : int32;
+
+// For the jobs started from now on
+[global, bind = typed_gml]
+function jobs_set_default_priority(priority : int32) : int32;
+
+// `job` starts only after `needed` is done. If that one fails, so does this one; if it is
+// cancelled, this one is cancelled too. TooLate when it runs already: start them
+// between jobs_hold(true) and jobs_hold(false)
+[global, bind = typed_gml]
+function jobs_add_dependency(job : real, needed : real) : int32;
+
+// true: jobs started from now on wait until jobs_hold(false)
+[global, bind = typed_gml]
+function jobs_hold(hold : bool) : int32;
+
+// Blocks the game until the job has finished, helping with it, at most `milliseconds` (-1 = as long as it takes). Returns its
+// JobsStatus. Callbacks still come in a later frame
+[global, bind = typed_gml]
+function jobs_wait(job : real, milliseconds : int32) : int32;
+
+// The same for all jobs. false = not all have finished
+[global, bind = typed_gml]
+function jobs_wait_all(milliseconds : int32) : bool;
+
+// A job that finishes when all of these have: Done if all are, else Failed. Values: 0 = how many are done, 1 = how many not
+[global, bind = typed_gml]
+function jobs_group([type_hint = `real[]`] jobs : gmval, [type_hint = `func?`] callback : gmval) : real;
+
+// One more callback, also for a job that has finished already
+[global, bind = typed_gml]
+function jobs_on_finish(job : real, [type_hint = func] callback : gmval) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Data: blocks of native memory
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Copies bytes of a buffer for ONE job: give the result to the function that starts it, which frees it afterwards. Offset and
+// size in bytes; leave them out for the whole buffer
+[global, bind = typed_gml]
+function jobs_source([type_hint = buffer] buffer : gmval, [type_hint = `real?`] offset : gmval, [type_hint = `real?`] size : gmval) : real;
+
+// The same with the UTF-8 bytes of a text
+[global, bind = typed_gml]
+function jobs_source_text(text : string) : real;
+
+// A block for several jobs: it stays until jobs_data_destroy()
+[global, bind = typed_gml]
+function jobs_data_from_buffer([type_hint = buffer] buffer : gmval, [type_hint = `real?`] offset : gmval, [type_hint = `real?`] size : gmval) : real;
+
+// A block of zeros
+[global, bind = typed_gml]
+function jobs_data_create(size : real) : real;
+
+// Copies bytes of a buffer into a block. Busy while a job reads it
+[global, bind = typed_gml]
+function jobs_data_write(data : real, data_offset : real, [type_hint = buffer] buffer : gmval, offset : real, size : real) : int32;
+
+// Frees a block. Jobs that still need it are not disturbed
+[global, bind = typed_gml]
+function jobs_data_destroy(data : real) : int32;
+
+// The result of a finished job as a block of its own, without copying: it stays after the job is forgotten
+[global, bind = typed_gml]
+function jobs_data_take(job : real) : real;
+
+// Bytes of a block, or of a finished job's result
+[global, bind = typed_gml]
+function jobs_data_size(source : real) : real;
+
+// Width and height of an image or grid, 0 = not known
+[global, bind = typed_gml]
+function jobs_data_width(source : real) : int32;
+
+[global, bind = typed_gml]
+function jobs_data_height(source : real) : int32;
+
+// Copies `size` bytes (-1 = to the end) of a block or result into a buffer that is large enough. Returns the number of bytes.
+// jobs_result_buffer() in GMJobs_Tools creates the buffer too
+[global, bind = typed_gml]
+function jobs_data_to_buffer(source : real, source_offset : real, size : real, [type_hint = buffer] buffer : gmval, offset : real) : real;
+
+// One number of a block or result, by its offset in bytes
+[global, bind = typed_gml]
+function jobs_data_read(source : real, offset : real, type : int32) : real;
+
+// The bytes as text; size -1 = to the end. Stops at a zero
+[global, bind = typed_gml]
+function jobs_data_read_text(source : real, offset : real, size : real) : string;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Numbers
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Sorts numbers. Equal ones keep their order; NaN goes last
+[global, bind = typed_gml]
+function jobs_sort(source : real, type : int32, descending : bool, [type_hint = `func?`] callback : gmval) : real;
+
+// Sorts records of record_size bytes by the number at key_offset. indices = true: the result is not the records but their old
+// places, u32 each, to reorder other arrays
+[global, bind = typed_gml]
+function jobs_sort_records(source : real, record_size : int32, key_type : int32, key_offset : int32, descending : bool, indices : bool, [type_hint = `func?`] callback : gmval) : real;
+
+// Keeps the numbers for which `number compare a` is true (JobsCompare; b only for Between and Outside). Value 0 = how many
+[global, bind = typed_gml]
+function jobs_filter(source : real, type : int32, compare : int32, a : real, b : real, [type_hint = `func?`] callback : gmval) : real;
+
+// Keeps records by the number at key_offset. indices = true: the result is their places, u32 each
+[global, bind = typed_gml]
+function jobs_filter_records(source : real, record_size : int32, key_type : int32, key_offset : int32, compare : int32, a : real, b : real, indices : bool, [type_hint = `func?`] callback : gmval) : real;
+
+// Runs a small program for every record: jobs_math(source, "x:f32 y:f32 vx:f32 vy:f32", "x += vx * p0; y += vy * p0", [delta]).
+// The result has the same layout. docs/MATH.md has the language
+[global, bind = typed_gml]
+function jobs_math(source : real, layout : string, program : string, [type_hint = `real[]?`] parameters : gmval, [type_hint = `func?`] callback : gmval) : real;
+
+// The same with several sources, whose layouts are separated by "|", and another layout for the result
+[global, bind = typed_gml]
+function jobs_math_multi([type_hint = `real[]`] sources : gmval, layouts : string, program : string, result_layout : string, [type_hint = `real[]?`] parameters : gmval, [type_hint = `func?`] callback : gmval) : real;
+
+// Checks a program for jobs_math without running it: "" = fine, else what is wrong
+[global, bind = typed_gml]
+function jobs_math_check(layouts : string, program : string, result_layout : string) : string;
+
+// Count, sum, mean, smallest, largest...: jobs_get_value(job, JobsStat.*). The result has them as 8 f64
+[global, bind = typed_gml]
+function jobs_stats(source : real, type : int32, [type_hint = `func?`] callback : gmval) : real;
+
+[global, bind = typed_gml]
+function jobs_stats_records(source : real, record_size : int32, key_type : int32, key_offset : int32, [type_hint = `func?`] callback : gmval) : real;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Bytes
+// ---------------------------------------------------------------------------------------------------------------------
+
+// JobsHash. jobs_get_text(job) is the hash in small hexadecimal letters
+[global, bind = typed_gml]
+function jobs_hash(source : real, algorithm : int32, [type_hint = `func?`] callback : gmval) : real;
+
+// JobsCompression; level 1 (fast) to 9 (small), 6 is usual
+[global, bind = typed_gml]
+function jobs_compress(source : real, format : int32, level : int32, [type_hint = `func?`] callback : gmval) : real;
+
+// max_size: fail with BadData rather than make more bytes than this; 0 = 2 GB. Set it for data from other players
+[global, bind = typed_gml]
+function jobs_decompress(source : real, format : int32, max_size : real, [type_hint = `func?`] callback : gmval) : real;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Files: names as in buffer_load and buffer_save
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Value 0 = size of the file. On HTML5 the browser downloads it (included files)
+[global, bind = typed_gml]
+function jobs_file_read(path : string, [type_hint = `func?`] callback : gmval) : real;
+
+[global, bind = typed_gml]
+function jobs_file_read_part(path : string, offset : real, size : real, [type_hint = `func?`] callback : gmval) : real;
+
+// The file gets its name when it is complete: the old one is never half overwritten. Missing folders are made. Not on HTML5
+[global, bind = typed_gml]
+function jobs_file_write(path : string, source : real, [type_hint = `func?`] callback : gmval) : real;
+
+[global, bind = typed_gml]
+function jobs_file_append(path : string, source : real, [type_hint = `func?`] callback : gmval) : real;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// JSON
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Reads JSON text into one compact block, without making GML structs. Read it with the functions below, or with
+// jobs_json_to_struct() in GMJobs_Tools. docs/JSON_FORMAT.md describes the block. Value 0 = number of values
+[global, bind = typed_gml]
+function jobs_json_parse(source : real, [type_hint = `func?`] callback : gmval) : real;
+
+// In these, source is the finished job or a block from jobs_data_take(). A value is a number: 0 is the whole document, -1
+// means there is none
+
+// JobsJson, -1 = no such value
+[global, bind = typed_gml]
+function jobs_json_type(source : real, value : real) : int32;
+
+// How many values an array or object has
+[global, bind = typed_gml]
+function jobs_json_count(source : real, value : real) : real;
+
+// Follows a path from a value: jobs_json_find(job, 0, "player.items[2].name")
+[global, bind = typed_gml]
+function jobs_json_find(source : real, value : real, path : string) : real;
+
+// Member of an object, by name
+[global, bind = typed_gml]
+function jobs_json_get(source : real, value : real, name : string) : real;
+
+// Value inside an array or object, by index. To visit all, take 0 and then jobs_json_next()
+[global, bind = typed_gml]
+function jobs_json_at(source : real, value : real, index : real) : real;
+
+// The value after this one, in the order of the text, skipping what is inside it. After the last one of an array or object it
+// is what follows that, so count them
+[global, bind = typed_gml]
+function jobs_json_next(source : real, value : real) : real;
+
+// Name of a member, "" in an array
+[global, bind = typed_gml]
+function jobs_json_name(source : real, value : real) : string;
+
+// A number; true = 1; everything else 0
+[global, bind = typed_gml]
+function jobs_json_real(source : real, value : real) : real;
+
+// A text; "" for everything else
+[global, bind = typed_gml]
+function jobs_json_string(source : real, value : real) : string;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Images: RGBA, 4 bytes per pixel, as buffer_get_surface gives them. Width and height 0 = those of the source, when it is a
+// result that knows them (a decoded PNG, another image job)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// JobsFilter
+[global, bind = typed_gml]
+function jobs_image_resize(source : real, width : int32, height : int32, new_width : int32, new_height : int32, filter : int32, [type_hint = `func?`] callback : gmval) : real;
+
+// Radius in pixels; the time is the same for every radius
+[global, bind = typed_gml]
+function jobs_image_blur(source : real, width : int32, height : int32, radius : real, [type_hint = `func?`] callback : gmval) : real;
+
+// JobsImageOp
+[global, bind = typed_gml]
+function jobs_image_convert(source : real, width : int32, height : int32, operation : int32, [type_hint = `func?`] callback : gmval) : real;
+
+// 20 numbers, 4 rows of 5: the new red, green, blue and alpha, each from red, green, blue, alpha (0 to 1) and a constant
+[global, bind = typed_gml]
+function jobs_image_color_matrix(source : real, width : int32, height : int32, [type_hint = `real[]`] matrix : gmval, [type_hint = `func?`] callback : gmval) : real;
+
+// The bytes of a PNG file; level 1 to 9
+[global, bind = typed_gml]
+function jobs_image_encode_png(source : real, width : int32, height : int32, level : int32, [type_hint = `func?`] callback : gmval) : real;
+
+// Every kind of PNG to RGBA. Values 0 and 1 = width and height
+[global, bind = typed_gml]
+function jobs_image_decode_png(source : real, [type_hint = `func?`] callback : gmval) : real;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Grids: one byte per cell, row after row. 0 = wall, 1 to 255 = what it costs to enter the cell
+// ---------------------------------------------------------------------------------------------------------------------
+
+// What it costs to walk from every cell to the nearest goal: f32 per cell, -1 = no way there. goals = [x0, y0, x1, y1, ...].
+// max_distance 0 = no limit. Value 0 = cells that can reach a goal, 1 = the largest distance
+[global, bind = typed_gml]
+function jobs_grid_distance(source : real, width : int32, height : int32, [type_hint = `real[]`] goals : gmval, diagonal : bool, max_distance : real, [type_hint = `func?`] callback : gmval) : real;
+
+// From a distance grid: one byte per cell, the way to the goal as direction / 45 (0 to 7), 255 = stay. One grid leads any
+// number of enemies
+[global, bind = typed_gml]
+function jobs_grid_flow(source : real, width : int32, height : int32, [type_hint = `func?`] callback : gmval) : real;
+
+// The cheapest path (A*): s32 x, s32 y for every cell, start and goal too. Value 0 = number of cells, 0 = there is no way;
+// 1 = its cost
+[global, bind = typed_gml]
+function jobs_grid_path(source : real, width : int32, height : int32, x1 : int32, y1 : int32, x2 : int32, y2 : int32, diagonal : bool, [type_hint = `func?`] callback : gmval) : real;
+
+// Distance field: f32 per cell, exact distance to the nearest cell of the other side. Cells with a value >= threshold are
+// inside and get negative numbers
+[global, bind = typed_gml]
+function jobs_grid_distance_field(source : real, width : int32, height : int32, threshold : int32, [type_hint = `func?`] callback : gmval) : real;

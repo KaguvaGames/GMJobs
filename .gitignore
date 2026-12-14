@@ -1,0 +1,10 @@
+# build trees
+**/source/out/
+**/source/build/
+output/
+# binaries built by CMake into the extension folder
+source/GMJobs_gml/extensions/GMJobs/*.pdb
+source/GMJobs_gml/extensions/GMJobs/*.lib
+source/GMJobs_gml/extensions/GMJobs/*.exp
+.DS_Store
+_work/

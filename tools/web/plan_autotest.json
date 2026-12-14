@@ -1,0 +1,11 @@
+{
+  "timeout": 900000,
+  "steps": [
+    {"until": "shot 5 ", "timeout": 400000}, {"shot": "5_tests"},
+    {"until": "shot 1 ", "timeout": 60000}, {"shot": "1_crowd"},
+    {"until": "shot 2 ", "timeout": 60000}, {"shot": "2_particles"},
+    {"until": "shot 3 ", "timeout": 60000}, {"shot": "3_picture"},
+    {"until": "shot 4 ", "timeout": 60000}, {"shot": "4_frame_time"},
+    {"until": "RESULT=", "timeout": 400000}, {"shot": "6_benchmark"}
+  ]
+}
