@@ -140,6 +140,11 @@ extgen makes the glue code. Edit `spec.gmidl` and `source/src`, then run `bash t
 - Windows `tools/windows/jb_build.ps1`, Linux `tools/linux/jb_build.sh` (in Ubuntu 22.04), macOS preset `macos-release`.
 - Android `tools/windows/jb_android.ps1 -Root <repo> -Ndk <NDK r27+>`, iOS `tools/mac/jb_ios_build.sh`, HTML5 `tools/web/build_wasm.sh`.
 
+## Support
+
+GMJobs is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
+
 ## Licences
 
 GMJobs: free to use, also in games you sell. Your game's credits must say "Uses GMJobs by Kaguva Games". See [LICENSE](LICENSE). [miniz](https://github.com/richgel999/miniz) 3.0.2: MIT. See [LICENSE](LICENSE): a game that ships the extension must include miniz's notice.
