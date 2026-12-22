@@ -34,8 +34,8 @@ jobs_grid_flow(_distance, 80, 45, function(_job, _status) { if (_status == JobsS
 | macOS (arm64, x86_64) | yes | autotest 713/0 (M1, 7 threads). x86_64 not run |
 | Linux x64 | yes | autotest 713/0 (Ubuntu 24.04 VM, 3 threads), core test |
 | HTML5 | yes | autotest 667/0 (headless Edge, 4 Web Workers). No other browser; no file writing |
-| Android arm64, x86_64, armv7 | yes, 16 KB pages | autotest 713/0 on the Android 15 emulator (arm64). No real phone; x86_64 and armv7 not run |
-| iOS 15+ (device, simulator) | yes | the C API runs jobs on threads in the iOS 27 simulator (`tests/client_ios.sh`); a game was never run, no iPhone |
+| Android arm64, x86_64, armv7 | yes, 16 KB pages | autotest 713/0 on the Android 15 emulator (arm64). Not yet on a real Android phone; x86_64 and armv7 not run |
+| iOS 15+ (device, simulator) | yes | autotest 713/0 on a real iPhone 13; the C API also runs jobs on threads in the iOS 27 simulator (`tests/client_ios.sh`) |
 
 "Core test" is the C++ without GameMaker (`tests/run.sh`): 1,846 checks, also with the thread and address sanitizers on the Mac (no reports).
 The C API was tested from a separate library that doesn't link to GMJobs (`tests/client.sh`) on macOS, Windows and Linux, and linked into one
