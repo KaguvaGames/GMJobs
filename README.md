@@ -26,6 +26,20 @@ var _distance = jobs_grid_distance(jobs_source(walls), 80, 45, [player_x div 16,
 jobs_grid_flow(_distance, 80, 45, function(_job, _status) { if (_status == JobsStatus.Done) flow = jobs_result_buffer(_job); });
 ```
 
+## When to use it
+
+**A good choice for:**
+
+- Heavy work without a pause: the game waited 0.12 ms instead of 5.5 ms to sort 10,000 numbers on our Windows PC.
+- Paths and direction maps for crowds, big JSON files, image work and checksums while the game keeps drawing.
+- Safe saves: the file is written beside the old one, so a crash leaves the old save whole.
+
+**Better with something else:**
+
+- Small work, such as sorting under 200 numbers: plain GML is quicker than starting a job.
+- Only saving a file in the background: buffer_save_async is built in, and in browsers this extension can't write files.
+- Moving instances, collisions and drawing: GML stays on one thread, and a job works only on copies of your data.
+
 ## Status
 
 | Platform | Built | Verified |
