@@ -1,5 +1,7 @@
 # GMJobs
 
+![A million points on the lines of a strange attractor, in the demo](docs/million.jpg)
+
 Work on other threads for GameMaker. GML runs on one thread, so a long sort, a save game or a big grid makes the game stand still. GMJobs
 does such work on the processor's other cores while the game goes on drawing. Every function starts with `jobs_`.
 
@@ -139,7 +141,11 @@ Every function is described in [docs/extgen_docs.js](docs/extgen_docs.js) and in
 ## Demo
 
 [source/GMJobs_gml/GMJobs.yyp](source/GMJobs_gml/GMJobs.yyp): 1 a crowd on a flow field, 2 a hundred thousand particles without a GML loop, 3 blur, resize and PNG,
-4 the same work with and without stopping the game, 5 the self-test, 6 the benchmark.
+4 the same work with and without stopping the game, 5 the self-test, 6 the benchmark, 7 a million points, which opens first.
+
+**A million points** (`scr_jb_million`): one `jobs_math` formula moves them along the lines of four strange attractors and works out their colours. The result
+has the layout of a vertex buffer and goes to the graphics card as it is. On a Mac mini M1 it takes 12.4 ms on 7 threads, and the page runs at 58 fps (150,000
+points in browsers, 250,000 on phones). `GMJOBS_SHOW=1` saves it as pictures, 30 for each second, in the folder `show` of the save folder.
 
 `GMJOBS_AUTOTEST=1`, the argument `-autotest`, or `?autotest=1` in a browser runs everything, writes `gmjobs_autotest_log.txt` and pictures to the save folder, and
 quits. The log ends with `RESULT=PASS` or `RESULT=FAIL`.

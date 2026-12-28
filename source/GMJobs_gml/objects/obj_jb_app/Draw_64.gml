@@ -1,6 +1,6 @@
 for (var _i = 0; _i < array_length(names); _i++)
 {
-    var _w = DEMO_W / 6, _x = _i * _w;
+    var _w = DEMO_W / array_length(names), _x = _i * _w;
     draw_set_color(_i == page ? #2f6f8f : #26313d);
     draw_rectangle(_x + 2, 4, _x + _w - 3, 40, false);
     demo_text(_x + 14, 13, names[_i]);
