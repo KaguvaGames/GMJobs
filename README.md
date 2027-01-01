@@ -47,7 +47,7 @@ jobs_grid_flow(_distance, 80, 45, function(_job, _status) { if (_status == JobsS
 | Platform | Built | Verified |
 |---|---|---|
 | Windows x64 | yes | autotest 713/0 (i7-7700HQ, 7 threads) |
-| macOS (arm64, x86_64) | yes | autotest 713/0 (M1, 7 threads). x86_64 not run |
+| macOS (arm64, x86_64) | yes | autotest 713/0 (M1, 7 threads, 2026-12-31). x86_64 not run |
 | Linux x64 | yes | autotest 713/0 (Ubuntu 24.04 VM, 3 threads), core test |
 | HTML5 | yes | autotest 667/0 (headless Edge, 4 Web Workers). No other browser; no file writing |
 | Android arm64, x86_64, armv7 | yes, 16 KB pages | autotest 713/0 on a real Pixel 9 (Android 17) and on the Android 15 emulator (arm64). x86_64 and armv7 not run |
