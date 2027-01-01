@@ -6,7 +6,11 @@
 
 function demo_text(_x, _y, _text, _color = c_white, _scale = 1)
 {
+    // letters drawn larger or smaller need the filter, or some of their lines come out double
+    var _filter = gpu_get_texfilter();
+    if (_scale != 1) gpu_set_texfilter(true);
     draw_text_transformed_color(_x, _y, _text, _scale, _scale, 0, _color, _color, _color, _color, 1);
+    gpu_set_texfilter(_filter);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

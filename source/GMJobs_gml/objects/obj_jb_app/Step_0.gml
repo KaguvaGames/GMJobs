@@ -9,9 +9,9 @@ else
 {
     frames++;
     if (turn < 0 && frames < 30) exit; // let the window appear
-    var _over = turn < 0 || ((page < 4 || page == 6) && frames > 200) || (page == 4 && global.jt.done && frames > 5) || (page == 5 && bench.done);
+    var _over = turn < 0 || ((page < 4 || page == 6) && frames > 200) || (page == 4 && global.jt.done && frames > 5) || (page == 5 && bench.done) || (page == 7 && (scene.done || !scene.good));
     if (page == 3 && frames == 60) scene.use_jobs = false;
-    if (page >= 0 && (page < 4 || page == 6) && frames == 150) shot = true;
+    if (page >= 0 && (page < 4 || page == 6 || page == 7) && frames == 150) shot = true;
     if (_over)
     {
         if (page == 5 || page == 4) shot = true;

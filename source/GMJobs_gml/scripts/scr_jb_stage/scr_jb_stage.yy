@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_jb_stage",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_jb_stage",
+  "parent":{"name":"Scripts","path":"folders/Demo/Scripts.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

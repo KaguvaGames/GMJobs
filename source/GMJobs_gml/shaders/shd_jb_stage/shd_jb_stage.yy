@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_jb_stage",
+  "name":"shd_jb_stage",
+  "parent":{"name":"Demo","path":"folders/Demo.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}

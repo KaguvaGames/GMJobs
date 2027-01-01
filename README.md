@@ -141,11 +141,15 @@ Every function is described in [docs/extgen_docs.js](docs/extgen_docs.js) and in
 ## Demo
 
 [source/GMJobs_gml/GMJobs.yyp](source/GMJobs_gml/GMJobs.yyp): 1 a crowd on a flow field, 2 a hundred thousand particles without a GML loop, 3 blur, resize and PNG,
-4 the same work with and without stopping the game, 5 the self-test, 6 the benchmark, 7 a million points, which opens first.
+4 the same work with and without stopping the game, 5 the self-test, 6 the benchmark, 7 a million points, which opens first, 8 side by side.
 
 **A million points** (`scr_jb_million`): one `jobs_math` formula moves them along the lines of four strange attractors and works out their colours. The result
 has the layout of a vertex buffer and goes to the graphics card as it is. On a Mac mini M1 it takes 12.4 ms on 7 threads, and the page runs at 58 fps (150,000
 points in browsers, 250,000 on phones). `GMJOBS_SHOW=1` saves it as pictures, 30 for each second, in the folder `show` of the save folder.
+
+**Side by side** (`scr_jb_race`): six small games with heavy work: saving a world, a crowd that finds its way, leaves in the wind, loading a map while driving,
+photos, and distances for every cell. Each one is first played twice in real time, without and with jobs, and every frame's time is written down. Then both
+recordings play next to each other, each picture for as long as it was on the screen. Left and right change the game.
 
 `GMJOBS_AUTOTEST=1`, the argument `-autotest`, or `?autotest=1` in a browser runs everything, writes `gmjobs_autotest_log.txt` and pictures to the save folder, and
 quits. The log ends with `RESULT=PASS` or `RESULT=FAIL`.
